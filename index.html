@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASEAN StarQuest CTF 2026 &middot; write-ups by zham</title>
+<meta name="description" content="ASEAN StarQuest CTF 2026 write-ups by zham (individual): [ASEAN] Cryptography &mdash; SCADA Pulse (LCG keystream recovery), Ticket Sentinel (AES-GCM nonce reuse, GHASH key recovery), Echo KEM (biased-secret LWE, LLL); [ASEAN] Steganography &mdash; Chimera Gate (PNG/ZIP trailer polyglot), Covert Pixel Dispatcher (CRC32-seeded shuffled LSB stego), Silent Resonance (near-ultrasonic FSK audio); [ASEAN] Forensics &mdash; Sticky Fingers (registry USB shell-bag trace), Chronos Anomaly (EVTX timeline, MFT alternate data stream, timestomping); [ASEAN] Mobile Security &mdash; Shadow Courier (exported Android deep link, SHA-256 key, AES-CBC vault), Rogue MDM Core (JNI S-box and eight-round block inversion), Stealth DRM Guard (anti-Frida native guard, ChaCha20-packed DEX, AES-ECB); [ASEAN] Reverse Engineering &mdash; Bastion Sentinel (DFA validator, SHA-256 + AES-128-CTR brute force), Spectre Core (custom VM firmware, Feistel inversion), Hyperion Aegis (rolling-XOR JIT, FNV-1a, MBA linear system, ChaCha20). Step by step with terminal screenshots.">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwYTEwMWMiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIyMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYzlmMjVjIiBzdHJva2Utb3BhY2l0eT0iLjQ1IiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1kYXNoYXJyYXk9IjMgNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTMyIDcgTDM3LjYgMjYuNCBMNTcgMzIgTDM3LjYgMzcuNiBMMzIgNTcgTDI2LjQgMzcuNiBMNyAzMiBMMjYuNCAyNi40IFoiIGZpbGw9IiNjOWYyNWMiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI0LjYiIGZpbGw9IiMwYTEwMWMiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIxLjkiIGZpbGw9IiNjOWYyNWMiLz4KPC9zdmc+Cg==" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0a101c">
+<style>
+/* ASEAN StarQuest CTF 2026 write-ups — "mission console" theme.
+   deep navy ground, one lime signal, squared display face, hairline rules.
+   every colour is a token; nothing is decorative glow. */
+
+:root {
+  --bg: #0a101c;
+  --bg-2: #0f1728;
+  --bg-3: #141e33;
+  --term: #060a12;
+  --term-2: #0e1524;
+  --ink: #eef1f6;
+  --ink-2: #c9d1de;
+  --muted: #93a0b4;
+  --line: #1c2740;
+  --line-2: #2c3a57;
+  --accent: #c9f25c;
+  --accent-ink: #0a101c;
+  --accent-soft: rgba(201, 242, 92, .12);
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --disp: "Chakra Petch", "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --r: 6px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 17px/1.68 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+img { max-width: 100%; }
+
+/* ---------- top bar ---------- */
+.top {
+  position: sticky; top: 0; z-index: 30;
+  background: rgba(10, 16, 28, .9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.top .wrap {
+  max-width: 1080px; margin: 0 auto; padding: 13px 24px;
+  display: flex; align-items: center; gap: 26px;
+}
+.brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); flex: none; }
+.brand .mark {
+  display: grid; place-items: center; width: 34px; height: 34px;
+  border: 1px solid var(--line-2); border-radius: var(--r); background: var(--bg-2);
+}
+.brand .mark svg { display: block; width: 24px; height: 24px; }
+.brand .bt { display: flex; flex-direction: column; line-height: 1.2; }
+.brand b { font: 700 15.5px var(--disp); letter-spacing: .01em; }
+.brand small {
+  font: 500 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+.top nav { margin-left: auto; display: flex; align-items: center; gap: 20px; overflow-x: auto; scrollbar-width: none; }
+.top nav::-webkit-scrollbar { display: none; }
+.top nav a {
+  font: 500 11.5px var(--mono); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none; white-space: nowrap;
+  padding: 6px 0; border-bottom: 1px solid transparent;
+}
+.top nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ---------- page frame ---------- */
+.wrap-page { max-width: 1080px; margin: 0 auto; padding: 30px 24px 88px; }
+.crumb {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  font: 500 11.5px var(--mono); letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); margin: 2px 0 24px;
+}
+.crumb a { color: var(--muted); text-decoration: none; }
+.crumb a:hover { color: var(--accent); }
+.crumb span { color: var(--line-2); }
+.crumb b { color: var(--ink-2); font-weight: 500; }
+
+.crumb, .page-head, .toc, article, .pager, .foot { max-width: 720px; margin-left: auto; margin-right: auto; }
+
+.page-head { padding-top: 24px; border-top: 1px solid var(--line); }
+.page-head h1, .hero h1 {
+  font: 700 clamp(36px, 5.4vw, 56px)/1.02 var(--disp); letter-spacing: -.01em;
+  margin: 0 0 14px; color: var(--ink); text-wrap: balance;
+}
+.pills { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0; margin: 0 0 22px; }
+.pill {
+  font: 500 11.5px var(--mono); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); background: none; border: 0; padding: 0; border-radius: 0;
+}
+.pill + .pill::before { content: "/"; margin: 0 10px; color: var(--line-2); }
+.pill-cat { color: var(--accent); }
+.byline { margin: 0 0 22px; font: 400 15px var(--mono); color: var(--muted); }
+.byline b { color: var(--accent); font-weight: 600; }
+
+.meta-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.meta-grid div { padding: 13px 14px 13px 0; }
+.meta-grid div + div { padding-left: 14px; border-left: 1px solid var(--line); }
+.meta-grid dt {
+  font: 500 11px var(--mono); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 5px;
+}
+.meta-grid dd { margin: 0; font: 600 14px var(--disp); color: var(--ink); letter-spacing: .01em; word-break: break-word; }
+
+/* ---------- steps nav ---------- */
+.toc { margin-top: 26px; padding: 18px 0 8px; border-bottom: 1px solid var(--line); }
+.toc b {
+  display: block; margin-bottom: 10px;
+  font: 500 11.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+}
+.toc ol {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 34px;
+}
+.toc li { margin: 0; }
+.toc a {
+  display: flex; align-items: baseline; gap: 12px; padding: 6px 0;
+  text-decoration: none; color: var(--ink-2);
+  font: 400 15px/1.4 var(--sans);
+}
+.toc a:hover { color: var(--accent); }
+.toc i { flex: none; font: 500 11.5px var(--mono); font-style: normal; color: var(--accent); letter-spacing: .04em; }
+
+/* ---------- article ---------- */
+article { margin-top: 6px; }
+article p { margin: 0 0 20px; max-width: 60ch; text-wrap: pretty; }
+article h2 {
+  scroll-margin-top: 88px;
+  margin: 66px 0 20px; padding-top: 20px; border-top: 1px solid var(--line);
+  font: 600 27px/1.15 var(--disp); letter-spacing: 0; color: var(--ink); text-wrap: balance;
+}
+article h3 {
+  margin: 34px 0 10px; font: 500 11.5px var(--mono); letter-spacing: .12em;
+  text-transform: uppercase; color: var(--accent);
+}
+article ul, article ol { margin: 0 0 20px; padding-left: 20px; max-width: 60ch; }
+article li { margin: 8px 0; }
+article li::marker { color: var(--accent); font-family: var(--mono); }
+article blockquote {
+  margin: 24px 0; padding: 16px 20px; max-width: 60ch;
+  background: var(--bg-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+}
+article blockquote p { margin: 0; }
+article code {
+  font: 500 .86em var(--mono); background: var(--bg-3); border: 1px solid var(--line);
+  border-radius: 3px; padding: 1px 5px; color: #e7eefb; word-break: break-word;
+}
+article hr { border: 0; border-top: 1px solid var(--line); margin: 46px 0; }
+article strong { font-weight: 600; color: var(--ink); }
+article table {
+  width: 100%; border-collapse: collapse; margin: 28px 0;
+  font: 400 13px/1.5 var(--mono);
+}
+article th {
+  text-align: left; font: 500 11px var(--mono); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); padding: 0 14px 10px 0; border-bottom: 1px solid var(--line-2);
+}
+article td { padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
+article td code { font-size: 12.5px; background: transparent; border: 0; padding: 0; white-space: nowrap; color: var(--ink); }
+
+.mathbox {
+  margin: 28px 0; padding: 18px 20px; text-align: center;
+  background: var(--bg-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  font: 500 14px/2 var(--mono); color: var(--ink);
+}
+.mathbox code { background: transparent; border: 0; padding: 0; font-size: 14px; }
+
+/* wide blocks break out of the 720px text column on wide screens, never past the viewport */
+article figure, article table, .mathbox, pre.console, pre.python, pre.json {
+  margin-left: calc(50% - min(440px, 50vw - 24px));
+  margin-right: calc(50% - min(440px, 50vw - 24px));
+}
+
+/* ---------- kali / python blocks ---------- */
+pre.console, pre.python, pre.json {
+  position: relative; margin-top: 28px; margin-bottom: 28px;
+  background: var(--term); color: #d7deea;
+  border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; text-align: left;
+}
+pre.console::before, pre.python::before, pre.json::before {
+  content: attr(data-label); display: block; padding: 10px 16px;
+  background: var(--term-2); border-bottom: 1px solid var(--line);
+  font: 500 11.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2);
+}
+pre.console::before { color: var(--accent); }
+pre.console code, pre.python code, pre.json code {
+  display: block; padding: 16px 18px; overflow-x: auto;
+  font: 400 13.5px/1.6 var(--mono); color: inherit; background: none; border: 0;
+  border-radius: 0; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4;
+}
+
+/* ---------- figures ---------- */
+figure { margin-top: 30px; margin-bottom: 30px; }
+figure img {
+  display: block; width: 100%; height: auto; border-radius: var(--r);
+  border: 1px solid var(--line-2); background: var(--term);
+}
+figure.artifact img { width: auto; max-width: 100%; margin: 0 auto; }
+figure.portrait img { width: auto; max-width: 340px; margin: 0 auto; }
+figcaption { margin-top: 10px; max-width: 78ch; font: 400 12.5px/1.55 var(--mono); color: var(--muted); text-wrap: pretty; }
+figcaption::before { content: "fig. "; color: var(--accent); font-weight: 500; }
+
+/* ---------- spoiler ---------- */
+.spoiler {
+  margin: 26px 0; padding: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+  background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r);
+}
+.spoiler-btn {
+  appearance: none; border: 1px solid var(--accent); cursor: pointer;
+  font: 600 11.5px var(--mono); letter-spacing: .12em; text-transform: uppercase;
+  padding: 10px 16px; border-radius: 4px; background: var(--accent); color: var(--accent-ink);
+}
+.spoiler-btn:hover { background: transparent; color: var(--accent); }
+.spoiler-flag {
+  margin: 0; font: 600 16px/1.5 var(--mono); color: var(--accent); background: var(--term);
+  border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px;
+  filter: blur(7px); user-select: none; transition: filter .2s ease; word-break: break-all;
+}
+.spoiler.revealed .spoiler-flag { filter: none; user-select: text; }
+.spoiler.revealed .spoiler-btn { display: none; }
+
+/* ---------- pager + footer ---------- */
+.pager {
+  display: grid; grid-template-columns: 1fr 1fr; margin-top: 68px;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.pager a {
+  display: block; padding: 18px 22px 18px 0; text-decoration: none;
+  color: var(--ink); font: 600 20px/1.2 var(--disp); letter-spacing: .01em;
+}
+.pager a + a { border-left: 1px solid var(--line); padding-left: 22px; padding-right: 0; }
+.pager a span {
+  display: block; margin-bottom: 6px; font: 500 11.5px var(--mono);
+  letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+}
+.pager a:hover, .pager a:hover span { color: var(--accent); }
+.pager .nx { text-align: right; }
+.foot {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+  margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
+  font: 500 12px var(--mono); letter-spacing: .04em; color: var(--muted);
+}
+.foot a { color: var(--muted); text-decoration: none; }
+.foot a:hover { color: var(--accent); }
+
+/* ---------- index ---------- */
+.hero {
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 56px;
+  align-items: start; padding: 26px 0 12px;
+}
+.hero h1 { font-size: clamp(44px, 6.6vw, 82px); margin-bottom: 22px; }
+.hero h1 span { color: var(--accent); }
+.deck { max-width: 54ch; margin: 0 0 22px; font: 400 18.5px/1.62 var(--sans); color: var(--ink-2); text-wrap: pretty; }
+.poster { margin: 0; }
+.poster img { display: block; width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: var(--r); }
+.poster figcaption { margin-top: 10px; max-width: 78ch; font: 400 12.5px/1.55 var(--mono); color: var(--muted); text-wrap: pretty; }
+.poster figcaption::before { content: ""; }
+
+.stats {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 28px 0 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.stats div { padding: 16px 16px 16px 0; }
+.stats div + div { padding-left: 16px; border-left: 1px solid var(--line); }
+.stats b { display: block; font: 700 36px/1 var(--disp); color: var(--ink); }
+.stats span {
+  display: block; margin-top: 7px; font: 500 11.5px var(--mono);
+  letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+}
+
+.sec {
+  display: flex; align-items: baseline; gap: 16px;
+  margin: 76px 0 12px; font: 600 30px/1.15 var(--disp); letter-spacing: 0; color: var(--ink);
+}
+.sec::after { content: ""; flex: 1; height: 1px; background: var(--line); align-self: center; }
+.sec .cnt {
+  font: 500 11.5px var(--mono); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--accent); background: none; border: 0; padding: 0; border-radius: 0; white-space: nowrap;
+}
+.cat-note { margin: 0 0 18px; font: 400 16px/1.6 var(--sans); color: var(--muted); max-width: 60ch; text-wrap: pretty; }
+.cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.card { border-top: 1px solid var(--line); }
+.card:last-child { border-bottom: 1px solid var(--line); }
+.card a {
+  display: grid; grid-template-columns: 3.2ch 68px minmax(0, 1fr) 2ch; align-items: start; gap: 0 20px;
+  padding: 16px 4px; text-decoration: none; color: var(--ink); transition: background .15s;
+}
+.card a:hover { background: var(--bg-2); }
+.card .no { font: 500 12.5px var(--mono); color: var(--accent); padding-top: 6px; }
+.card .thumb {
+  display: block; width: 68px; height: 51px; object-fit: cover; object-position: left top;
+  border: 1px solid var(--line-2); border-radius: 4px; background: var(--term);
+}
+.card .body { display: block; min-width: 0; }
+.card .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0; margin-bottom: 6px; }
+.card .ttl { font: 600 21px/1.2 var(--disp); letter-spacing: .005em; margin-right: 16px; }
+.card a:hover .ttl { color: var(--accent); }
+.card .blurb { display: block; font: 400 15.5px/1.58 var(--sans); color: var(--ink-2); max-width: 68ch; text-wrap: pretty; }
+.card .go { font: 500 16px var(--mono); color: var(--muted); text-align: right; padding-top: 4px; }
+.card a:hover .go { color: var(--accent); }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; gap: 30px; }
+  .poster { max-width: 340px; }
+  .top nav a:not(:first-child):not(:last-child) { display: none; }
+}
+
+@media (max-width: 720px) {
+  .top .wrap { padding: 11px 16px; gap: 14px; }
+  .brand small { display: none; }
+  .wrap-page { padding: 22px 16px 64px; }
+  .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .meta-grid div { border-bottom: 1px solid var(--line); }
+  .meta-grid div:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .meta-grid div:nth-child(even) { padding-left: 14px; }
+  .toc ol { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats div { border-bottom: 1px solid var(--line); }
+  .stats div:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .pager { grid-template-columns: 1fr; }
+  .pager a { padding-right: 0; }
+  .pager a + a { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; }
+  .pager .nx { text-align: left; }
+  .card a { grid-template-columns: 3ch minmax(0, 1fr) 2ch; gap: 0 14px; }
+  .card .thumb { display: none; }
+  article table { display: block; overflow-x: auto; }
+  pre.console code, pre.python code, pre.json code { font-size: 12.5px; }
+  .sec { font-size: 25px; flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><span class="mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="22" stroke="#c9f25c" stroke-opacity=".45" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/><path d="M32 7 L37.6 26.4 L57 32 L37.6 37.6 L32 57 L26.4 37.6 L7 32 L26.4 26.4 Z" fill="#c9f25c"/><circle cx="32" cy="32" r="4.6" fill="#0a101c"/><circle cx="32" cy="32" r="1.9" fill="#c9f25c"/></svg></span><span class="bt"><b>ASEAN StarQuest CTF</b><small>2026 &middot; write-ups</small></span></a>
+  <nav>
+    <a href="index.html">Index</a>
+    <a href="#cryptography">Cryptography</a>
+    <a href="#steganography">Steganography</a>
+    <a href="#forensics">Forensics</a>
+    <a href="#mobile">Mobile</a>
+    <a href="#reversing">Reverse Engineering</a>
+    <a href="#web">Web</a>
+    <a href="https://zhameer.tampugao.workers.dev/writeups" rel="noopener">more write-ups &nearr;</a>
+  </nav>
+</div></header>
+
+<main class="wrap-page">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>ASEAN StarQuest <span>CTF 2026</span></h1>
+      <p class="deck">Sixteen challenges from ASEAN StarQuest CTF 2026, solved solo and written up the way they were worked: recon first, then the script, then the flag, with the terminal output from the machine that ran it. Six categories, from an LCG leaking its state through telemetry to a Struts 2 OGNL injection behind an archival portal.</p>
+      <p class="byline">by <b>zham</b> &middot; individual entry &middot; 19 December 2026</p>
+      <div class="stats">
+        <div><b>16</b><span>write-ups</span></div>
+        <div><b>06</b><span>categories</span></div>
+        <div><b>16</b><span>flags</span></div>
+        <div><b>16</b><span>solver scripts</span></div>
+      </div>
+    </div>
+    <figure class="poster">
+      <img src="assets/asean-starquest-poster.jpg" width="512" height="640" alt="ASEAN StarQuest CTF 2026 event poster: online, Saturday 19 December 2026, 09:45 to 16:30 GMT+8, open to ASEAN citizens aged 21 or under.">
+      <figcaption>Event poster &middot; online &middot; 19 December 2026</figcaption>
+    </figure>
+  </section>
+
+  <section id="cryptography">
+    <h2 class="sec">[ASEAN] Cryptography <span class="cnt">03 challenges</span></h2>
+    <p class="cat-note">Number theory and bad randomness: a linear congruential generator leaking its state through telemetry, an AES-GCM nonce used twice, and an LWE key exchange whose secret is not uniform.</p>
+    <ol class="cards">
+      <li class="card"><a href="writeups/scada-pulse.html"><span class="no">01</span><img class="thumb" src="assets/scadapulse-00-card.jpg" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">SCADA Pulse</b><span class="pill pill-cat">[ASEAN] Cryptography</span><span class="pill">100 PTS</span></span><span class="blurb">HydraPulse RTU telemetry: five 8-byte known plaintexts leak five consecutive LCG states; the differences recover a and c mod 2^64 and decrypt the emergency shutdown packet.</span></span><span class="go">&rarr;</span></a></li>
+      <li class="card"><a href="writeups/ticket-sentinel.html"><span class="no">02</span><img class="thumb" src="assets/ticketsentinel-00-card.jpg" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">Ticket Sentinel</b><span class="pill pill-cat">[ASEAN] Cryptography</span><span class="pill">200 PTS</span></span><span class="blurb">Two admin tickets reuse an AES-GCM nonce: the keystream repeats, and the tag difference factors over GF(2^128) to give the GHASH key H. Forge the vault_export ticket and pass the SHA-256 commitment.</span></span><span class="go">&rarr;</span></a></li>
+      <li class="card"><a href="writeups/echo-kem.html"><span class="no">03</span><img class="thumb" src="assets/echokem-00-card.jpg" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">Echo KEM</b><span class="pill pill-cat">[ASEAN] Cryptography</span><span class="pill">300 PTS</span></span><span class="blurb">Echo-LWE KEM with a 40-point &ldquo;DC bias&rdquo;: subtracting 40&middot;A&middot;1 leaves a tiny-secret LWE instance, and a 73-dim embedding lattice plus LLL recovers s, decapsulates and decrypts the flag.</span></span><span class="go">&rarr;</span></a></li>
+    </ol>
+  </section>
+
+  <section id="steganography">
+    <h2 class="sec">[ASEAN] Steganography <span class="cnt">03 challenges</span></h2>
+    <p class="cat-note">Information hidden in carriers that look ordinary: a file that is valid in two formats at once, an avatar whose pixels carry a shuffled payload, and a room recording with a second voice above the audible range.</p>
+    <ol class="cards">
+      <li class="card"><a href="writeups/chimera-gate.html"><span class="no">04</span><img class="thumb" src="assets/chimera-00-card.png" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">Chimera Gate</b><span class="pill pill-cat">[ASEAN] Steganography</span><span class="pill">100 PTS</span></span><span class="blurb">An employee badge PNG that is also a ZIP: 146 KB of archive is appended after the IEND chunk. Carve it at the boundary, unpack the exfil report and the model weights, and the flag is in the report header.</span></span><span class="go">&rarr;</span></a></li>
+      <li class="card"><a href="writeups/covert-pixel-dispatcher.html"><span class="no">05</span><img class="thumb" src="assets/covertpixel-00-card.png" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">Covert Pixel Dispatcher</b><span class="pill pill-cat">[ASEAN] Steganography</span><span class="pill">200 PTS</span></span><span class="blurb">A 300&times;300 avatar hides zlib-compressed C2 JSON in LSBs: coordinates are shuffled with random.seed(CRC32(IHDR)) and each bit lands in channel (x+y)%3. Unshuffle the raster, read the bits, inflate the staging config.</span></span><span class="go">&rarr;</span></a></li>
+      <li class="card"><a href="writeups/silent-resonance.html"><span class="no">06</span><img class="thumb" src="assets/silentresonance-00-card.png" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">Silent Resonance</b><span class="pill pill-cat">[ASEAN] Steganography</span><span class="pill">300 PTS</span></span><span class="blurb">A 26 s auditorium recording carries a 50-baud FSK transmission on 19 kHz / 20 kHz between +2.000 s and +24.080 s: preamble 55 aa ff, inverted length and ASCII frame. Demodulate, unframe, read the exfil record.</span></span><span class="go">&rarr;</span></a></li>
+    </ol>
+  </section>
+
+  <section id="forensics">
+    <h2 class="sec">[ASEAN] Forensics <span class="cnt">02 challenges</span></h2>
+    <p class="cat-note">Artifacts that outlive the cleanup: a USB drive that was plugged in, used and pulled out, and a host whose logs were wiped, re-seeded with decoys, and whose payload was hidden in an alternate data stream behind a forged timestamp.</p>
+    <ol class="cards">
+      <li class="card"><a href="writeups/sticky-fingers.html"><span class="no">07</span><img class="thumb" src="assets/stickyfingers-00-card.png" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">Sticky Fingers</b><span class="pill pill-cat">[ASEAN] Forensics</span><span class="pill">100 PTS</span></span><span class="blurb">A Windows triage image: setupapi.dev.log names the SanDisk Ultra Fit serial, MountedDevices maps it to E:, and the NTUSER/UsrClass shell bags remember the folders that were opened &mdash; down to the 108-character TOKEN directory that spells the flag.</span></span><span class="go">&rarr;</span></a></li>
+      <li class="card"><a href="writeups/chronos-anomaly.html"><span class="no">08</span><img class="thumb" src="assets/chronosanomaly-00-card.png" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">Chronos Anomaly</b><span class="pill pill-cat">[ASEAN] Forensics</span><span class="pill">200 PTS</span></span><span class="blurb">Security.evtx shows wevtutil clearing three logs and eventcreate planting decoys before a WmiPrvSE-spawned encoded PowerShell. Decode it, carve the resident syspulse.dat ADS out of $MFT, XOR with the real $FN timestamp &mdash; not the stomped $SI &mdash; and read the JSON.</span></span><span class="go">&rarr;</span></a></li>
+    </ol>
+  </section>
+
+  <section id="mobile">
+    <h2 class="sec">[ASEAN] Mobile Security <span class="cnt">03 challenges</span></h2>
+    <p class="cat-note">Android APKs where the interesting code is a DEX string table, a JNI library or an encrypted asset: a deep link that unlocks a vault, a native passcode check that has to be inverted, and a DRM guard that unpacks its stage-2 DEX at run time.</p>
+    <ol class="cards">
+      <li class="card"><a href="writeups/shadow-courier.html"><span class="no">09</span><img class="thumb" src="assets/shadowcourier-00-card.png" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">Shadow Courier</b><span class="pill pill-cat">[ASEAN] Mobile Security</span><span class="pill">100 PTS</span></span><span class="blurb">DeepLinkDropper.apk exports Stage2Activity for cyberauth://stage2/unlock; auth_token=CYBER-MASTER-2026 with action=decrypt passes the checks, and unlockVault derives an AES-128 key as SHA-256(token + &quot;:&quot; + &quot;AJCCBC_SEC_VAULT_2026&quot;)[:16]. Decrypt assets/vault.enc (IV AJCCBC_STAGE2_IV, AES-CBC) and the JSON access_token is the flag.</span></span><span class="go">&rarr;</span></a></li>
+      <li class="card"><a href="writeups/rogue-mdm-core.html"><span class="no">10</span><img class="thumb" src="assets/roguemdm-00-card.png" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">Rogue MDM Core</b><span class="pill pill-cat">[ASEAN] Mobile Security</span><span class="pill">200 PTS</span></span><span class="blurb">Enterprise MDM Agent keeps verifyEnrollment in libmdmcore.so: TracerPid and su checks, then a 16-character passcode through a 256-byte S-box and eight invertible rounds to a fixed target. Invert the rounds and the S-box to get MDM-ALPHA-SEC-26, then rebuild the 58-byte flag from the passcode and the mask table.</span></span><span class="go">&rarr;</span></a></li>
+      <li class="card"><a href="writeups/stealth-drm-guard.html"><span class="no">11</span><img class="thumb" src="assets/stealthdrm-00-card.png" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">Stealth DRM Guard</b><span class="pill pill-cat">[ASEAN] Mobile Security</span><span class="pill">300 PTS</span></span><span class="blurb">libdrmguard.so scans /proc/self/maps for Frida and derives a ChaCha20 key with an LCG plus two .rodata tables, decrypting assets/stage2.bin into a DEX. LicenseManager.checkToken&rsquo;s four equations give SEC-59AE-7315-862F-5272; SHA-256(license)[:16] and AES-128-ECB unlock the flag.</span></span><span class="go">&rarr;</span></a></li>
+    </ol>
+  </section>
+
+  <section id="reversing">
+    <h2 class="sec">[ASEAN] Reverse Engineering <span class="cnt">03 challenges</span></h2>
+    <p class="cat-note">Stripped Linux binaries that check a token before they will talk: a state-machine validator with inlined crypto, a custom virtual machine executing a separate firmware image, and a JIT buffer full of mixed boolean-arithmetic constraints.</p>
+    <ol class="cards">
+      <li class="card"><a href="writeups/bastion-sentinel.html"><span class="no">12</span><img class="thumb" src="assets/bastionsentinel-00-card.png" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">Bastion Sentinel</b><span class="pill pill-cat">[ASEAN] Reverse Engineering</span><span class="pill">100 PTS</span></span><span class="blurb">An 18 KB stripped ELF guards a 19-character AUTH-XXXX-XXXX-XXXX token with a TracerPid/ptrace check and an 8&times;256 DFA in .rodata. The DFA accepts 11,056,521 strings; SHA-256(key)[:16] keys an inlined AES-128-CTR decrypt (counter SENTINEL_IV_2026). Enumerate the language, filter on a printable first block, and AUTH-7731-9842-8819 falls out.</span></span><span class="go">&rarr;</span></a></li>
+      <li class="card"><a href="writeups/spectre-core.html"><span class="no">13</span><img class="thumb" src="assets/spectrecore-00-card.jpg" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">Spectre Core</b><span class="pill pill-cat">[ASEAN] Reverse Engineering</span><span class="pill">200 PTS</span></span><span class="blurb">spectre_runner implements SpectreVM v2.4 &mdash; 8 registers, 16 opcodes, 8-byte instructions &mdash; and runs a 564-instruction firmware.spc. It reads 8 bytes as two words, runs 8 Feistel rounds with ((r1 ^ K) &middot; 0x9e3779b9) ^ rol(r1, 13) ^ r0, and checks r0=0xbd387d27, r1=0xd6b6d3c9. Invert the rounds to get SP3CTR3!, emulate the VM, read the flag.</span></span><span class="go">&rarr;</span></a></li>
+      <li class="card"><a href="writeups/hyperion-aegis.html"><span class="no">14</span><img class="thumb" src="assets/hyperionaegis-00-card.png" alt="" width="68" height="51" loading="lazy"><span class="body"><span class="row"><b class="ttl">Hyperion Aegis</b><span class="pill pill-cat">[ASEAN] Reverse Engineering</span><span class="pill">300 PTS</span></span><span class="blurb">A 32-character key is checked by a 0x690-byte JIT blob decoded with a rolling XOR and verified with FNV-1a (0xd57ff0d0), then mmap&rsquo;d RW and mprotect&rsquo;d RX. Its 8 MBA blocks are linear over Z/2^32 in the 8 key dwords: Gaussian elimination yields HYP3R10N_AEGIS_J1T_MBA_SOLVER_99, and SHA-256(key) + ChaCha20 (nonce HYP3R10N_AEG) decrypt the payload.</span></span><span class="go">&rarr;</span></a></li>
+    </ol>
+  </section>
+
+  <section id="web">
+    <h2 class="sec">[ASEAN] Web <span class="cnt">02 challenges</span></h2>
+    <p class="cat-note">Web applications with an old framework or an old file portal: a Struts 2 archive portal that runs OGNL from a header, and a Monsta FTP share whose anonymous tree leaks the password list for the authenticated one.</p>
+    <ol class="cards">
+      <li class="card"><a href="writeups/naval-struts.html"><span class="no">15</span><span class="body"><span class="row"><b class="ttl">Naval Struts</b><span class="pill pill-cat">[ASEAN] Web</span><span class="pill">100 PTS</span></span><span class="blurb">A Royal Navy archival portal built on Apache Struts 2. The officer portal 401 leaks a temporary Basic-auth account, but the real bug is OGNL injection through the Content-Type header on /archive/search.action &mdash; a ProcessBuilder payload gives Tomcat RCE and /app/flag.txt.</span></span><span class="go">&rarr;</span></a></li>
+      <li class="card"><a href="writeups/iron-monsta-ftp.html"><span class="no">16</span><span class="body"><span class="row"><b class="ttl">Iron Monsta FTP</b><span class="pill pill-cat">[ASEAN] Web</span><span class="pill">100 PTS</span></span><span class="blurb">Monsta FTP 1.8.8 lets anonymous in with any password. The session dies between requests, so login and ftpAction=edit go in one POST; the anonymous share exposes a 50-line password backup, elena_vance logs into the authenticated archive, and the liner-notes PDF encodes the flag in hex stems at even-popcount (evil) indices.</span></span><span class="go">&rarr;</span></a></li>
+    </ol>
+  </section>
+
+  <footer class="foot">
+    <span>ASEAN StarQuest CTF 2026 &middot; 16 write-ups &middot; 06 categories</span>
+    <span><a href="writeups/scada-pulse.html">SCADA Pulse</a> &middot; <a href="writeups/ticket-sentinel.html">Ticket Sentinel</a> &middot; <a href="writeups/echo-kem.html">Echo KEM</a> &middot; <a href="writeups/chimera-gate.html">Chimera Gate</a> &middot; <a href="writeups/covert-pixel-dispatcher.html">Covert Pixel Dispatcher</a> &middot; <a href="writeups/silent-resonance.html">Silent Resonance</a> &middot; <a href="writeups/sticky-fingers.html">Sticky Fingers</a> &middot; <a href="writeups/chronos-anomaly.html">Chronos Anomaly</a> &middot; <a href="writeups/shadow-courier.html">Shadow Courier</a> &middot; <a href="writeups/rogue-mdm-core.html">Rogue MDM Core</a> &middot; <a href="writeups/stealth-drm-guard.html">Stealth DRM Guard</a> &middot; <a href="writeups/bastion-sentinel.html">Bastion Sentinel</a> &middot; <a href="writeups/spectre-core.html">Spectre Core</a> &middot; <a href="writeups/hyperion-aegis.html">Hyperion Aegis</a> &middot; <a href="writeups/naval-struts.html">Naval Struts</a> &middot; <a href="writeups/iron-monsta-ftp.html">Iron Monsta FTP</a></span>
+  </footer>
+</main>
+</body>
+</html>
