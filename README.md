@@ -1,6 +1,6 @@
 # ASEAN StarQuest CTF 2026 — write-ups (flags, Kali scripts, write-up pages)
 
-Sixteen challenges in six categories — `[ASEAN] Cryptography` (3), `[ASEAN] Steganography` (3), `[ASEAN] Forensics` (2), `[ASEAN] Mobile Security` (3), `[ASEAN] Reverse Engineering` (3) and `[ASEAN] Web` (2) — individual entry, solved by **zham**:
+Sixteen challenges in six categories — `[ASEAN] Cryptography` (3), `[ASEAN] Steganography` (3), `[ASEAN] Forensics` (2), `[ASEAN] Mobile Security` (3), `[ASEAN] Reverse Engineering` (3) and `[ASEAN] Web Exploitation` (2) — individual entry, solved by **zham**:
 
 | # | Challenge | Category | Points | Flag |
 |---|---|---|---|---|
@@ -18,8 +18,8 @@ Sixteen challenges in six categories — `[ASEAN] Cryptography` (3), `[ASEAN] St
 | 12 | **Bastion Sentinel** (challenge 440) | [ASEAN] Reverse Engineering | 100 PTS | `AJCCBC{b4st10n_st4t3_m4ch1n3-4d0fbd3cb08e31d445f5f3a8fa8ba8fb}` |
 | 13 | **Spectre Core** (challenge 442) | [ASEAN] Reverse Engineering | 200 PTS | `AJCCBC{sp3ctr3_vm_d1s4ss3mbl3r-239e49647dcbff55196a86bd59272d1b}` |
 | 14 | **Hyperion Aegis** (challenge 441) | [ASEAN] Reverse Engineering | 300 PTS | `AJCCBC{hyp3r10n_j1t_c0nstr41nts-cb7ea159e72dfa9a535bd140f02bffe6}` |
-| 15 | **Naval Struts** (port 10090) | [ASEAN] Web | 100 PTS | `AJCCBC{struts2_s2_016_d3cl4ss1f13d_0gnl_rce_v4ult_X6zk4CUjS9c2kt2q}` |
-| 16 | **Iron Monsta FTP** (port 10070) | [ASEAN] Web | 100 PTS | `AJCCBC{d3stroy_3v1l_c0rp_w1th_p4r1ty_zjG0LrJS5Pd32jI8}` |
+| 15 | **Naval Struts** (challenge 454, port 10090) | [ASEAN] Web Exploitation | 200 PTS | `AJCCBC{struts2_s2_016_d3cl4ss1f13d_0gnl_rce_v4ult_X6zk4CUjS9c2kt2q}` |
+| 16 | **Iron Monolith rock band** (challenge 452, Monsta FTP on port 10070) | [ASEAN] Web Exploitation | 200 PTS | `AJCCBC{d3stroy_3v1l_c0rp_w1th_p4r1ty_zjG0LrJS5Pd32jI8}` |
 
 > Read them online: **https://zhameersheraz.github.io/ASEAN-StarQuest-2026-Writeups/** (GitHub Pages,
 > served straight from this repository). Every `writeups/*.html` is also self-contained — the
@@ -45,7 +45,9 @@ ASEAN-StarQuest-2026-Writeups/
 │   ├── stealth-drm-guard.html         # 11 — anti-Frida native guard, ChaCha20-packed DEX, AES-ECB
 │   ├── bastion-sentinel.html          # 12 — 8-state DFA validator, SHA-256 + AES-128-CTR enumeration
 │   ├── spectre-core.html              # 13 — custom 16-opcode VM, Feistel firmware inversion
-│   └── hyperion-aegis.html            # 14 — rolling-XOR JIT, FNV-1a, MBA linear system, ChaCha20
+│   ├── hyperion-aegis.html            # 14 — rolling-XOR JIT, FNV-1a, MBA linear system, ChaCha20
+│   ├── naval-struts.html              # 15 — Struts 2 OGNL injection through a Content-Type header
+│   └── iron-monsta-ftp.html           # 16 — anonymous Monsta FTP share, edit action in the login POST
 ├── assets/                            # screenshots used in the write-ups (also inlined in the HTML)
 │   ├── scadapulse-00-card.jpg         # SCADA Pulse challenge card
 │   ├── scadapulse-01-recon.png        # ls + HydraPulseCipher docstring / keystream()
@@ -118,6 +120,9 @@ ASEAN-StarQuest-2026-Writeups/
 │   ├── hyperionaegis-02-jit.png       # rolling-XOR JIT blob, FNV-1a check, JIT disassembly
 │   ├── hyperionaegis-03-mba.png       # eight MBA blocks simplified to linear equations
 │   ├── hyperionaegis-04-solve.png     # full solver run -> flag
+│   ├── navalstruts-00-card.png        # Naval Struts challenge card (200 PTS, Web Exploitation)
+│   ├── ironmonsta-00-card.png         # Iron Monolith rock band challenge card (200 PTS, Web Exploitation)
+│   └── asean-starquest-poster.jpg     # event poster on the landing page
 ├── scripts/
 │   ├── solve_scadapulse.py            # Kali-ready solver (Python 3.8+, stdlib only)
 │   ├── solve_ticketsentinel.py        # Kali-ready solver (Python 3.8+, stdlib + challenge modules)
@@ -517,7 +522,7 @@ screenshots and end with `[+] FLAG: ...`. See `scripts/README.md` for details.
   (Chimera Gate, Covert Pixel Dispatcher, Silent Resonance), `[ASEAN] Forensics` (Sticky Fingers,
   Chronos Anomaly), `[ASEAN] Mobile Security` (Shadow Courier, Rogue MDM Core, Stealth DRM Guard),
   `[ASEAN] Reverse Engineering` (Bastion Sentinel, Spectre Core, Hyperion Aegis) and
-  `[ASEAN] Web` (Naval Struts, Iron Monsta FTP) — and each
+  `[ASEAN] Web Exploitation` (Naval Struts, Iron Monolith rock band) — and each
   card links to its page (`writeups/scada-pulse.html`, `writeups/ticket-sentinel.html`,
   `writeups/echo-kem.html`, `writeups/chimera-gate.html`, `writeups/covert-pixel-dispatcher.html`,
   `writeups/silent-resonance.html`, `writeups/sticky-fingers.html`,
@@ -563,8 +568,8 @@ theme:
 
 | # | Challenge | Port | Points | Flag |
 |---|---|---|---|---|
-| 15 | **Naval Struts** | 10090 | 100 PTS | `AJCCBC{struts2_s2_016_d3cl4ss1f13d_0gnl_rce_v4ult_X6zk4CUjS9c2kt2q}` |
-| 16 | **Iron Monsta FTP** | 10070 | 100 PTS | `AJCCBC{d3stroy_3v1l_c0rp_w1th_p4r1ty_zjG0LrJS5Pd32jI8}` |
+| 15 | **Naval Struts** | 10090 | 200 PTS | `AJCCBC{struts2_s2_016_d3cl4ss1f13d_0gnl_rce_v4ult_X6zk4CUjS9c2kt2q}` |
+| 16 | **Iron Monolith rock band** | 10070 | 200 PTS | `AJCCBC{d3stroy_3v1l_c0rp_w1th_p4r1ty_zjG0LrJS5Pd32jI8}` |
 
 - `writeups/naval-struts.html` — Royal Navy archival portal on Apache Struts 2. The officer portal
   leaks a temporary Basic-auth account, but the real bug is OGNL injection through the
