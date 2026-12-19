@@ -312,6 +312,8 @@ figcaption::before { content: "fig. "; color: var(--accent); font-weight: 500; }
   display: block; width: 68px; height: 51px; object-fit: cover; object-position: left top;
   border: 1px solid var(--line-2); border-radius: 4px; background: var(--term);
 }
+/* cards without card art drop the thumbnail column instead of shifting the row */
+.card.no-art a { grid-template-columns: 3.2ch minmax(0, 1fr) 2ch; }
 .card .body { display: block; min-width: 0; }
 .card .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0; margin-bottom: 6px; }
 .card .ttl { font: 600 21px/1.2 var(--disp); letter-spacing: .005em; margin-right: 16px; }
@@ -342,7 +344,7 @@ figcaption::before { content: "fig. "; color: var(--accent); font-weight: 500; }
   .pager a { padding-right: 0; }
   .pager a + a { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; }
   .pager .nx { text-align: left; }
-  .card a { grid-template-columns: 3ch minmax(0, 1fr) 2ch; gap: 0 14px; }
+  .card a, .card.no-art a { grid-template-columns: 3ch minmax(0, 1fr) 2ch; gap: 0 14px; }
   .card .thumb { display: none; }
   article table { display: block; overflow-x: auto; }
   pre.console code, pre.python code, pre.json code { font-size: 12.5px; }
@@ -355,12 +357,6 @@ figcaption::before { content: "fig. "; color: var(--accent); font-weight: 500; }
   <a class="brand" href="index.html"><span class="mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="22" stroke="#c9f25c" stroke-opacity=".45" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/><path d="M32 7 L37.6 26.4 L57 32 L37.6 37.6 L32 57 L26.4 37.6 L7 32 L26.4 26.4 Z" fill="#c9f25c"/><circle cx="32" cy="32" r="4.6" fill="#0a101c"/><circle cx="32" cy="32" r="1.9" fill="#c9f25c"/></svg></span><span class="bt"><b>ASEAN StarQuest CTF</b><small>2026 &middot; write-ups</small></span></a>
   <nav>
     <a href="index.html">Index</a>
-    <a href="#cryptography">Cryptography</a>
-    <a href="#steganography">Steganography</a>
-    <a href="#forensics">Forensics</a>
-    <a href="#mobile">Mobile</a>
-    <a href="#reversing">Reverse Engineering</a>
-    <a href="#web">Web</a>
     <a href="https://zhameer.tampugao.workers.dev/writeups" rel="noopener">more write-ups &nearr;</a>
   </nav>
 </div></header>
@@ -437,8 +433,8 @@ figcaption::before { content: "fig. "; color: var(--accent); font-weight: 500; }
     <h2 class="sec">[ASEAN] Web <span class="cnt">02 challenges</span></h2>
     <p class="cat-note">Web applications with an old framework or an old file portal: a Struts 2 archive portal that runs OGNL from a header, and a Monsta FTP share whose anonymous tree leaks the password list for the authenticated one.</p>
     <ol class="cards">
-      <li class="card"><a href="writeups/naval-struts.html"><span class="no">15</span><span class="body"><span class="row"><b class="ttl">Naval Struts</b><span class="pill pill-cat">[ASEAN] Web</span><span class="pill">100 PTS</span></span><span class="blurb">A Royal Navy archival portal built on Apache Struts 2. The officer portal 401 leaks a temporary Basic-auth account, but the real bug is OGNL injection through the Content-Type header on /archive/search.action &mdash; a ProcessBuilder payload gives Tomcat RCE and /app/flag.txt.</span></span><span class="go">&rarr;</span></a></li>
-      <li class="card"><a href="writeups/iron-monsta-ftp.html"><span class="no">16</span><span class="body"><span class="row"><b class="ttl">Iron Monsta FTP</b><span class="pill pill-cat">[ASEAN] Web</span><span class="pill">100 PTS</span></span><span class="blurb">Monsta FTP 1.8.8 lets anonymous in with any password. The session dies between requests, so login and ftpAction=edit go in one POST; the anonymous share exposes a 50-line password backup, elena_vance logs into the authenticated archive, and the liner-notes PDF encodes the flag in hex stems at even-popcount (evil) indices.</span></span><span class="go">&rarr;</span></a></li>
+      <li class="card no-art"><a href="writeups/naval-struts.html"><span class="no">15</span><span class="body"><span class="row"><b class="ttl">Naval Struts</b><span class="pill pill-cat">[ASEAN] Web</span><span class="pill">100 PTS</span></span><span class="blurb">A Royal Navy archival portal built on Apache Struts 2. The officer portal 401 leaks a temporary Basic-auth account, but the real bug is OGNL injection through the Content-Type header on /archive/search.action &mdash; a ProcessBuilder payload gives Tomcat RCE and /app/flag.txt.</span></span><span class="go">&rarr;</span></a></li>
+      <li class="card no-art"><a href="writeups/iron-monsta-ftp.html"><span class="no">16</span><span class="body"><span class="row"><b class="ttl">Iron Monsta FTP</b><span class="pill pill-cat">[ASEAN] Web</span><span class="pill">100 PTS</span></span><span class="blurb">Monsta FTP 1.8.8 lets anonymous in with any password. The session dies between requests, so login and ftpAction=edit go in one POST; the anonymous share exposes a 50-line password backup, elena_vance logs into the authenticated archive, and the liner-notes PDF encodes the flag in hex stems at even-popcount (evil) indices.</span></span><span class="go">&rarr;</span></a></li>
     </ol>
   </section>
 
