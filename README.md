@@ -1,4 +1,8 @@
-# ASEAN StarQuest CTF 2026 — write-ups (flags, Kali scripts, write-up pages)
+<p align="center">
+  <img src="assets/asean-logo.png" alt="ASEAN StarQuest CTF 2026" width="150">
+</p>
+
+<h1 align="center">ASEAN StarQuest CTF 2026 — write-ups</h1>
 
 Sixteen challenges in six categories — `[ASEAN] Cryptography` (3), `[ASEAN] Steganography` (3), `[ASEAN] Forensics` (2), `[ASEAN] Mobile Security` (3), `[ASEAN] Reverse Engineering` (3) and `[ASEAN] Web Exploitation` (2) — individual entry, solved by **zham**:
 
