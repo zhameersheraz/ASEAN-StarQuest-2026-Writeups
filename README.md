@@ -21,8 +21,8 @@ Sixteen challenges in six categories — `[ASEAN] Cryptography` (3), `[ASEAN] St
 | 15 | **Naval Struts** (challenge 454, port 10090) | [ASEAN] Web Exploitation | 200 PTS | `AJCCBC{struts2_s2_016_d3cl4ss1f13d_0gnl_rce_v4ult_X6zk4CUjS9c2kt2q}` |
 | 16 | **Iron Monolith rock band** (challenge 452, Monsta FTP on port 10070) | [ASEAN] Web Exploitation | 200 PTS | `AJCCBC{d3stroy_3v1l_c0rp_w1th_p4r1ty_zjG0LrJS5Pd32jI8}` |
 
-> Read them online: **https://zhameersheraz.github.io/ASEAN-StarQuest-2026-Writeups/** (GitHub Pages,
-> served straight from this repository). Every `writeups/*.html` is also self-contained — the
+> Read them online: **https://asean-starquest-2026-writeups.pages.dev/** (Cloudflare Pages,
+> deployed from this repository). Every `writeups/*.html` is also self-contained — the
 > screenshots are inlined — so a single file opens from disk with no server.
 
 ## What is inside
@@ -31,6 +31,7 @@ Sixteen challenges in six categories — `[ASEAN] Cryptography` (3), `[ASEAN] St
 ASEAN-StarQuest-2026-Writeups/
 ├── README.md                          # this file
 ├── index.html                         # landing page: 16 cards in 6 category sections, event poster, card thumbnails
+├── 404.html                           # not-found page in the same theme
 ├── writeups/
 │   ├── scada-pulse.html               # 01 — LCG keystream recovery (single self-contained HTML)
 │   ├── ticket-sentinel.html           # 02 — AES-GCM nonce reuse + GHASH key recovery
@@ -49,6 +50,11 @@ ASEAN-StarQuest-2026-Writeups/
 │   ├── naval-struts.html              # 15 — Struts 2 OGNL injection through a Content-Type header
 │   └── iron-monsta-ftp.html           # 16 — anonymous Monsta FTP share, edit action in the login POST
 ├── assets/                            # screenshots used in the write-ups (also inlined in the HTML)
+│   ├── asean-logo-src.png             # event logo source (astronaut helmet over the wordmark)
+│   ├── asean-logo.png                 # full logo, transparent background
+│   ├── asean-mark.png                 # helmet only, used as the header mark
+│   ├── favicon.png                    # 64 px favicon
+│   ├── apple-touch-icon.png           # 180 px touch icon
 │   ├── scadapulse-00-card.jpg         # SCADA Pulse challenge card
 │   ├── scadapulse-01-recon.png        # ls + HydraPulseCipher docstring / keystream()
 │   ├── scadapulse-02-keystream.png    # known plaintext XOR ciphertext -> X1..X5
@@ -537,7 +543,7 @@ screenshots and end with `[+] FLAG: ...`. See `scripts/README.md` for details.
   Petch, IBM Plex Sans, JetBrains Mono); offline, the page falls back to system faces.
 - Theme: "mission console" — deep navy ground, one lime signal, Chakra Petch display type, mono
   instrument labels, hairline rules, flat panels, Kali console blocks, figure captions and a
-  blurred spoiler flag — with the StarQuest compass-star mark. Same design language as the
+  blurred spoiler flag — with the event's astronaut-helmet logo as the header mark and favicon. Same design language as the
   portfolio at `zhameer.tampugao.workers.dev`; the landing page carries the event poster and a
   thumbnail of each challenge card.
 - Each write-up follows its solve in order: challenge card → recon → step-by-step analysis →
@@ -558,6 +564,19 @@ screenshots and end with `[+] FLAG: ...`. See `scripts/README.md` for details.
   Flag format `AJCCBC{...}`.
 - The build scripts used to render the terminal screenshots and inline the assets were kept out of
   this folder on purpose; `assets/` holds the editable PNG/JPG sources.
+
+## Deploy
+
+Live at <https://asean-starquest-2026-writeups.pages.dev> on Cloudflare Pages (project
+`asean-starquest-2026-writeups`, static, no build step).
+
+```bash
+python scripts/make_logo.py      # optional: regenerate the mark, favicon and touch icon from assets/asean-logo-src.png
+python scripts/deploy_pages.py   # stage index.html, 404.html, writeups/*.html and the referenced assets, then push with wrangler
+```
+
+`deploy_pages.py` stages only what the browser requests, so the source screenshots, the challenge
+archives and `work/` stay out of the upload.
 
 ---
 

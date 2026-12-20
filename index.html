@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ASEAN StarQuest CTF 2026 &middot; write-ups by zham</title>
 <meta name="description" content="ASEAN StarQuest CTF 2026 write-ups by zham (individual): [ASEAN] Cryptography &mdash; SCADA Pulse (LCG keystream recovery), Ticket Sentinel (AES-GCM nonce reuse, GHASH key recovery), Echo KEM (biased-secret LWE, LLL); [ASEAN] Steganography &mdash; Chimera Gate (PNG/ZIP trailer polyglot), Covert Pixel Dispatcher (CRC32-seeded shuffled LSB stego), Silent Resonance (near-ultrasonic FSK audio); [ASEAN] Forensics &mdash; Sticky Fingers (registry USB shell-bag trace), Chronos Anomaly (EVTX timeline, MFT alternate data stream, timestomping); [ASEAN] Mobile Security &mdash; Shadow Courier (exported Android deep link, SHA-256 key, AES-CBC vault), Rogue MDM Core (JNI S-box and eight-round block inversion), Stealth DRM Guard (anti-Frida native guard, ChaCha20-packed DEX, AES-ECB); [ASEAN] Reverse Engineering &mdash; Bastion Sentinel (DFA validator, SHA-256 + AES-128-CTR brute force), Spectre Core (custom VM firmware, Feistel inversion), Hyperion Aegis (rolling-XOR JIT, FNV-1a, MBA linear system, ChaCha20). Step by step with terminal screenshots.">
-<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwYTEwMWMiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIyMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYzlmMjVjIiBzdHJva2Utb3BhY2l0eT0iLjQ1IiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1kYXNoYXJyYXk9IjMgNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTMyIDcgTDM3LjYgMjYuNCBMNTcgMzIgTDM3LjYgMzcuNiBMMzIgNTcgTDI2LjQgMzcuNiBMNyAzMiBMMjYuNCAyNi40IFoiIGZpbGw9IiNjOWYyNWMiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI0LjYiIGZpbGw9IiMwYTEwMWMiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIxLjkiIGZpbGw9IiNjOWYyNWMiLz4KPC9zdmc+Cg==" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
@@ -64,9 +65,9 @@ img { max-width: 100%; }
 .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); flex: none; }
 .brand .mark {
   display: grid; place-items: center; width: 34px; height: 34px;
-  border: 1px solid var(--line-2); border-radius: var(--r); background: var(--bg-2);
+  border: 1px solid var(--line-2); border-radius: var(--r); background: #fff; overflow: hidden;
 }
-.brand .mark svg { display: block; width: 24px; height: 24px; }
+.brand .mark svg, .brand .mark img { display: block; width: 26px; height: 26px; object-fit: contain; }
 .brand .bt { display: flex; flex-direction: column; line-height: 1.2; }
 .brand b { font: 700 15.5px var(--disp); letter-spacing: .01em; }
 .brand small {
@@ -354,10 +355,10 @@ figcaption::before { content: "fig. "; color: var(--accent); font-weight: 500; }
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="index.html"><span class="mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="22" stroke="#c9f25c" stroke-opacity=".45" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/><path d="M32 7 L37.6 26.4 L57 32 L37.6 37.6 L32 57 L26.4 37.6 L7 32 L26.4 26.4 Z" fill="#c9f25c"/><circle cx="32" cy="32" r="4.6" fill="#0a101c"/><circle cx="32" cy="32" r="1.9" fill="#c9f25c"/></svg></span><span class="bt"><b>ASEAN StarQuest CTF</b><small>2026 &middot; write-ups</small></span></a>
+  <a class="brand" href="index.html"><span class="mark" aria-hidden="true"><img src="assets/asean-mark.png" alt="" width="26" height="26"></span><span class="bt"><b>ASEAN StarQuest CTF</b><small>2026 &middot; write-ups</small></span></a>
   <nav>
     <a href="index.html">Index</a>
-    <a href="https://zhameer.tampugao.workers.dev/writeups" rel="noopener">more write-ups &nearr;</a>
+    <a href="https://github.com/zhameersheraz/ASEAN-StarQuest-2026-Writeups" rel="noopener">source &nearr;</a>
   </nav>
 </div></header>
 

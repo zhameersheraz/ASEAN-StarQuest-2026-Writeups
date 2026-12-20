@@ -2,3 +2,5 @@
 work/
 .workbuddy-ai/
 resp.tmp
+
+.deploy/
